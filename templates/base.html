@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{% endblock %} · {{ portal_name }}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1b1f24; --muted: #5d6670; --line: #e3e6ea; --bg: #f6f7f9; --card: #fff;
+      --accent: #b3401e;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); }
+    .topbar { background: var(--ink); color: #fff; }
+    .topbar .inner { max-width: 1200px; margin: 0 auto; padding: 0.7rem 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { font-weight: 700; letter-spacing: 0.01em; }
+    .brand small { font-weight: 400; color: #b9c0c8; margin-left: 0.5rem; }
+    .who { display: flex; align-items: center; gap: 0.75rem; font-size: 0.88rem; color: #d5dae0; }
+    .who button { background: transparent; color: #fff; border: 1px solid #5d6670; border-radius: 6px; padding: 0.3rem 0.65rem; font: inherit; cursor: pointer; }
+    .who button:hover { border-color: #fff; }
+    nav.tabs { background: var(--card); border-bottom: 1px solid var(--line); }
+    nav.tabs .inner { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; display: flex; gap: 0.25rem; }
+    nav.tabs a { padding: 0.75rem 0.9rem; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; font-weight: 550; }
+    nav.tabs a:hover { color: var(--ink); }
+    nav.tabs a.active { color: var(--ink); border-bottom-color: var(--accent); }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="topbar">
+    <div class="inner">
+      <div class="brand">{{ portal_name }}<small>{{ business_name }}</small></div>
+      <div class="who">
+        <span>{{ current_user }}</span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Log out</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Portal sections">
+    <div class="inner">
+      {% for tab in tabs %}
+        <a href="{{ url_for(tab.endpoint) }}" class="{{ 'active' if request.endpoint == tab.endpoint }}"
+           {% if request.endpoint == tab.endpoint %}aria-current="page"{% endif %}>{{ tab.label }}</a>
+      {% endfor %}
+    </div>
+  </nav>
+  {% block content %}{% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

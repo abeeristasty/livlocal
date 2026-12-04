@@ -17,6 +17,21 @@ and Claude works out how the calendars interact on each day: a rainy Friday befo
 during Chanukah is not the sum of three lookups. The plan comes back as schema-enforced JSON.
 You can also ask questions about any day.
 
+## Portal and login
+
+The app is a small portal behind a login. Its tabs live in `TABS` in `app.py`; for now
+there is one, **Busy calendar**. Every page and API route needs a logged-in session.
+
+Create an account (passwords are stored only as hashes, in the gitignored `data/users.json`):
+
+```bash
+./venv/bin/flask --app app add-user owner@example.com
+```
+
+It also prints a `PORTAL_USERS=...` line. Paste that into Render's environment settings,
+because Render's disk is wiped on every deploy. Sessions last 12 hours. Five wrong passwords
+from one address lock it out for 10 minutes.
+
 ## What this is not
 
 It's a **directional planner, not a statistical forecast.** Without the shop's sales history,
@@ -31,8 +46,9 @@ Needs Python 3.10+ and an Anthropic API key.
 ```bash
 python3 -m venv venv
 ./venv/bin/pip install -r requirements.txt
-cp .env.example .env          # put your key after ANTHROPIC_API_KEY=
-./venv/bin/python app.py      # http://localhost:5000
+cp .env.example .env          # put your key after ANTHROPIC_API_KEY=, any long random SECRET_KEY
+./venv/bin/flask --app app add-user you@example.com
+./venv/bin/python app.py      # http://localhost:5000, log in with that account
 ```
 
 Options: `?start=2026-12-18` to plan from another date, `?days=7` for a shorter window (max 16:
@@ -45,7 +61,19 @@ the weather forecast limit). Plans are cached per identical fact sheet; **Re-pla
 - Confirm the hospital shift times in `data/hospital.json`.
 - Load the page once beforehand: the first plan takes 30-60 s, then it's cached.
 
+## Self-host (e.g. an old laptop)
+
+1. Set up as in **Run locally**, and create an account with `add-user`.
+2. In `.env`: `SECRET_KEY` (a long random string), `PRODUCTION=1` once the site is public
+   over HTTPS, and `BEHIND_PROXY=1` only if traffic arrives through one tunnel or reverse
+   proxy (Cloudflare Tunnel, Caddy, nginx). That lets the login throttle see real visitor IPs.
+3. Start it with `./serve.sh` (gunicorn on 127.0.0.1:8000), not `python app.py`: the
+   development server's debugger can run code and must never face the internet.
+4. Point your tunnel or proxy at `http://127.0.0.1:8000`. For other devices on your home
+   network only, use `HOST=0.0.0.0 ./serve.sh` instead.
+5. Keep the laptop plugged in with sleep turned off, and open the site a minute before presenting.
+
 ## Deploy (Render)
 
-Connect the repo; `render.yaml` sets build and start commands. Add `ANTHROPIC_API_KEY`
-in the service's Environment settings.
+Connect the repo; `render.yaml` sets build and start commands and generates `SECRET_KEY`.
+Add `ANTHROPIC_API_KEY` and `PORTAL_USERS` in the service's Environment settings.

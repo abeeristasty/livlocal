@@ -9,3 +9,7 @@ services:
     envVars:
       - key: ANTHROPIC_API_KEY
         sync: false   # set in the Render dashboard; never commit it
+      - key: SECRET_KEY
+        generateValue: true   # Render creates a random value once
+      - key: PORTAL_USERS
+        sync: false   # paste the line printed by: flask --app app add-user EMAIL

@@ -1,19 +1,9 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Livingston Demand Calendar</title>
+{% extends "base.html" %}
+{% block title %}Busy calendar{% endblock %}
+{% block head %}
   <style>
-    :root {
-      color-scheme: light;
-      --ink: #1b1f24; --muted: #5d6670; --line: #e3e6ea; --bg: #f6f7f9; --card: #fff;
-      --closed: #d9dde2; --vlow: #dbe7f3; --low: #e9f1f9; --normal: #f1f3f5; --high: #ffe3b8; --vhigh: #ffb8a1;
-      --accent: #b3401e;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; font: 15px/1.45 system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); }
-    header { padding: 1.25rem 1.5rem 0.5rem; max-width: 1200px; margin: 0 auto; }
+    :root { --closed: #d9dde2; --vlow: #dbe7f3; --low: #e9f1f9; --normal: #f1f3f5; --high: #ffe3b8; --vhigh: #ffb8a1; }
+    .page-head { padding: 1.25rem 1.5rem 0.5rem; max-width: 1200px; margin: 0 auto; }
     h1 { margin: 0; font-size: 1.5rem; }
     .sub { color: var(--muted); margin-top: 0.2rem; }
     main { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem 3rem; }
@@ -51,9 +41,9 @@
     footer { margin-top: 1.5rem; font-size: 0.8rem; color: var(--muted); }
     footer ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
   </style>
-</head>
-<body>
-<header>
+{% endblock %}
+{% block content %}
+<header class="page-head">
   <div class="row">
     <div>
       <h1>{{ facts.business.name }}: next {{ facts.days|length }} days</h1>
@@ -117,6 +107,8 @@
   </footer>
 </main>
 
+{% endblock %}
+{% block scripts %}
 <script id="facts-data" type="application/json">{{ facts|tojson }}</script>
 <script>
   const facts = JSON.parse(document.getElementById("facts-data").textContent);
@@ -125,6 +117,7 @@
   let plan = null, planByDate = {};
 
   const $ = id => document.getElementById(id);
+  const csrf = document.querySelector('meta[name="csrf-token"]').content;
   const cls = lvl => lvl.replace(" ", "-");
   const prettyDate = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -135,6 +128,7 @@
     document.querySelectorAll(".day .lvl").forEach(el => { el.className = "lvl pending"; el.textContent = "planning…"; });
     try {
       const r = await fetch("/api/plan?" + p);
+      if (r.status === 401) { location.reload(); return; }
       plan = await r.json();
     } catch (e) { plan = { flagged: true, error: "Could not reach the server." }; }
     render();
@@ -195,7 +189,7 @@
     const q = $("q").value.trim(); if (!q) return;
     const box = $("answer"); box.style.display = "block"; box.textContent = "Thinking…";
     try {
-      const r = await fetch("/api/ask?" + qs, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
+      const r = await fetch("/api/ask?" + qs, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({ question: q }) });
       const a = await r.json();
       box.textContent = a.flagged ? "Couldn't answer: " + a.error : a.answer;
     } catch (err) { box.textContent = "Could not reach the server."; }
@@ -203,5 +197,4 @@
 
   loadPlan(false);
 </script>
-</body>
-</html>
+{% endblock %}
