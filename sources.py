@@ -8,6 +8,7 @@ gap is recorded in `meta["missing"]` so the page and the model can say so.
 """
 
 import json
+import os
 import time
 import urllib.parse
 import urllib.request
@@ -17,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).parent
 DATA = ROOT / "data"
-CACHE = ROOT / "cache"
+CACHE = Path(os.environ["STATE_DIR"]) / "cache" if os.environ.get("STATE_DIR") else ROOT / "cache"
 TZ = ZoneInfo("America/New_York")
 
 LIVINGSTON_LAT, LIVINGSTON_LON, LIVINGSTON_ZIP = 40.7959, -74.3149, "07039"
@@ -52,7 +53,7 @@ def _load(name: str) -> dict:
 
 def _fetch_json(url: str, cache_name: str, max_age_s: int) -> dict:
     """GET a JSON URL with a small file cache, so a demo works if the network blips."""
-    CACHE.mkdir(exist_ok=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
     path = CACHE / cache_name
     if path.exists() and time.time() - path.stat().st_mtime < max_age_s:
         return json.loads(path.read_text())

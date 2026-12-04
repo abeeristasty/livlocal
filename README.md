@@ -30,7 +30,7 @@ Create an account (passwords are stored only as hashes, in the gitignored `data/
 
 It also prints a `PORTAL_USERS=...` line. Paste that into Render's environment settings,
 because Render's disk is wiped on every deploy. Sessions last 12 hours. Five wrong passwords
-from one address lock it out for 10 minutes.
+from one address, or ten for one account from anywhere, lock login for 10 minutes.
 
 ## What this is not
 
@@ -73,7 +73,19 @@ the weather forecast limit). Plans are cached per identical fact sheet; **Re-pla
    network only, use `HOST=0.0.0.0 ./serve.sh` instead.
 5. Keep the laptop plugged in with sleep turned off, and open the site a minute before presenting.
 
-## Deploy (Render)
+## Deploy (Render, free plan)
 
-Connect the repo; `render.yaml` sets build and start commands and generates `SECRET_KEY`.
-Add `ANTHROPIC_API_KEY` and `PORTAL_USERS` in the service's Environment settings.
+1. Create your login locally and copy the `PORTAL_USERS=...` line it prints:
+   `./venv/bin/flask --app app add-user you@example.com`
+2. In the Render dashboard: **New > Blueprint**, connect this GitHub repo, keep the path `render.yaml`.
+3. Render asks for the two secret values: `ANTHROPIC_API_KEY`, and `PORTAL_USERS` (paste
+   everything after `PORTAL_USERS=`). `SECRET_KEY` is generated for you. Click **Deploy Blueprint**.
+4. Every push to `main` redeploys.
+
+Render only accepts those secret values when it first creates the service. To change
+them later (e.g. to add an account), edit them under the service's **Environment** tab.
+
+Free-plan behaviour to plan the demo around: the service sleeps after 15 minutes without
+traffic and takes about a minute to wake, and its disk is wiped on every restart, so the
+saved plan is rebuilt on the first visit after waking (another 30-60 s). **Open the site
+about 3 minutes before presenting** and let the plan finish loading.

@@ -1,7 +1,7 @@
 """Login for the portal: email + password accounts, session cookie, CSRF, throttling.
 
 Accounts come from two places, merged:
-  - data/users.json (gitignored), written by `flask --app app add-user EMAIL`
+  - users.json in STATE_DIR (default data/, gitignored), written by `flask --app app add-user EMAIL`
   - the PORTAL_USERS env var, a JSON object {"email": "<password hash>"}, for Render,
     whose disk is wiped on every deploy.
 Only password hashes are stored, never passwords.
@@ -17,10 +17,13 @@ from pathlib import Path
 from flask import abort, jsonify, make_response, redirect, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-USERS_FILE = Path(__file__).parent / "data" / "users.json"
+# STATE_DIR (e.g. /data, a mounted volume) holds files the app writes; defaults to ./data.
+STATE_DIR = Path(os.environ.get("STATE_DIR") or Path(__file__).parent / "data")
+USERS_FILE = STATE_DIR / "users.json"
 
-MAX_FAILURES = 5           # failed logins allowed per IP ...
-FAILURE_WINDOW_S = 10 * 60  # ... in this many seconds
+MAX_FAILURES = 5             # failed logins allowed per IP ...
+MAX_FAILURES_PER_EMAIL = 10  # ... and per account, whatever IPs they come from ...
+FAILURE_WINDOW_S = 10 * 60   # ... in this many seconds
 _failures: dict[str, list[float]] = {}
 
 # A real hash of a random string: checked when the email is unknown, so a wrong email
@@ -45,6 +48,7 @@ def save_user(email: str, password: str) -> str:
     email = email.strip().lower()
     users = json.loads(USERS_FILE.read_text()) if USERS_FILE.exists() else {}
     users[email] = generate_password_hash(password)
+    USERS_FILE.parent.mkdir(parents=True, exist_ok=True)
     USERS_FILE.write_text(json.dumps(users, indent=2) + "\n")
     return users[email]
 
@@ -65,19 +69,25 @@ def _client_ip() -> str:
     return request.remote_addr or "?"
 
 
-def too_many_failures() -> bool:
+def _recent(key: str) -> int:
     now = time.time()
-    recent = [t for t in _failures.get(_client_ip(), []) if now - t < FAILURE_WINDOW_S]
-    _failures[_client_ip()] = recent
-    return len(recent) >= MAX_FAILURES
+    _failures[key] = [t for t in _failures.get(key, []) if now - t < FAILURE_WINDOW_S]
+    return len(_failures[key])
 
 
-def record_failure() -> None:
-    _failures.setdefault(_client_ip(), []).append(time.time())
+def too_many_failures(email: str) -> bool:
+    # Per-account limit too, so the lockout holds even if a proxy hides visitors' real IPs.
+    return (_recent("ip:" + _client_ip()) >= MAX_FAILURES
+            or _recent("email:" + email.strip().lower()) >= MAX_FAILURES_PER_EMAIL)
+
+
+def record_failure(email: str) -> None:
+    for key in ("ip:" + _client_ip(), "email:" + email.strip().lower()):
+        _failures.setdefault(key, []).append(time.time())
 
 
 def clear_failures() -> None:
-    _failures.pop(_client_ip(), None)
+    _failures.pop("ip:" + _client_ip(), None)
 
 
 # ---------- sessions ----------

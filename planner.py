@@ -6,12 +6,13 @@ Failures never raise into the page: they come back as {"flagged": True, "error":
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import anthropic
 
 MODEL = "claude-opus-5-5"
-CACHE = Path(__file__).parent / "cache"
+CACHE = Path(os.environ["STATE_DIR"]) / "cache" if os.environ.get("STATE_DIR") else Path(__file__).parent / "cache"
 
 LEVELS = ["closed", "very low", "low", "normal", "high", "very high"]
 SIDE = ["low", "normal", "high"]
@@ -152,7 +153,7 @@ def _cache_key(facts: dict) -> str:
 
 def make_plan(facts: dict, use_cache: bool = True) -> dict:
     """Fact sheet -> plan dict. Cached on disk per identical fact sheet, so reloads are instant."""
-    CACHE.mkdir(exist_ok=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
     path = CACHE / f"plan-{facts['start']}-{_cache_key(facts)}.json"
     if use_cache and path.exists():
         return json.loads(path.read_text())

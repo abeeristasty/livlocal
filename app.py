@@ -27,8 +27,11 @@ PRODUCTION = ON_RENDER or _flag("PRODUCTION")
 # BEHIND_PROXY=1: requests arrive through exactly one proxy or tunnel (Render, Cloudflare
 # Tunnel, nginx, Caddy). Only set it when that's true: it makes the app trust the
 # X-Forwarded-For header that proxy adds, to see visitors' real IPs.
-if ON_RENDER or _flag("BEHIND_PROXY"):
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+# PROXY_HOPS: how many proxies sit in front (Orchard public mode 1, Orchard behind a
+# Cloudflare Tunnel 2). Defaults to 1 when BEHIND_PROXY is set.
+_hops = int(os.environ.get("PROXY_HOPS") or (1 if (ON_RENDER or _flag("BEHIND_PROXY")) else 0))
+if _hops:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=_hops, x_proto=_hops, x_host=_hops)
 
 secret = os.environ.get("SECRET_KEY")
 if not secret:
@@ -97,11 +100,11 @@ def login():
 
     email = request.form.get("email", "").strip()
     password = request.form.get("password", "")
-    if auth.too_many_failures():
+    if auth.too_many_failures(email):
         return render_template("login.html", email=email,
                                error="Too many attempts. Wait 10 minutes and try again.", **ctx), 429
     if not auth.verify(email, password):
-        auth.record_failure()
+        auth.record_failure(email)
         return render_template("login.html", email=email, error="Wrong email or password.", **ctx), 401
 
     auth.clear_failures()
@@ -177,7 +180,7 @@ def add_user(email, password):
         raise click.ClickException("Use a password of at least 10 characters.")
     auth.save_user(email, password)
     users = json.loads(auth.USERS_FILE.read_text())
-    click.echo(f"Saved {email.strip().lower()} to data/users.json.")
+    click.echo(f"Saved {email.strip().lower()} to {auth.USERS_FILE}.")
     click.echo("For Render (its disk resets on deploy), set this environment variable:")
     click.echo("PORTAL_USERS=" + json.dumps(users, separators=(",", ":")))
 

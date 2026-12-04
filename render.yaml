@@ -2,14 +2,16 @@ services:
   - type: web
     name: livingston-demand-calendar
     runtime: python
+    plan: free            # without this line Render creates a paid instance
     buildCommand: pip install -r requirements.txt
-    # One worker, long timeout: planning 14 days with the model can take 30-60 s on first load.
-    startCommand: gunicorn app:app --workers 1 --timeout 180
+    # One worker on purpose: the login lockout and plan cache live in that process's memory,
+    # and the free plan has 512 MB. Threads let one slow plan request not block other pages.
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 180
     healthCheckPath: /healthz
     envVars:
       - key: ANTHROPIC_API_KEY
-        sync: false   # set in the Render dashboard; never commit it
-      - key: SECRET_KEY
-        generateValue: true   # Render creates a random value once
+        sync: false       # Render asks for it when you create the Blueprint; never commit it
       - key: PORTAL_USERS
-        sync: false   # paste the line printed by: flask --app app add-user EMAIL
+        sync: false       # paste the line printed by: flask --app app add-user EMAIL
+      - key: SECRET_KEY
+        generateValue: true
