@@ -1,6 +1,7 @@
-# Livingston Demand Calendar
+# LivLocal
 
-A 14-day demand planner for a food business in Livingston, NJ. For each day it gives a
+A local hub for a Livingston, NJ food business, behind its own login. Its first tab is the
+**Busy calendar**: a 14-day demand planner. For each day it gives a
 volume level, the reason in plain language, and what to prep and how to staff.
 
 The swings in this town aren't random. Four local calendars drive them, and they interact:

@@ -49,7 +49,7 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
 )
 
-PORTAL_NAME = "Shop Portal"
+PORTAL_NAME = "LivLocal"
 
 # The portal's tabs, in order. Add a tab: write its route with @auth.login_required
 # and add (endpoint, label) here.

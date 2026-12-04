@@ -60,7 +60,7 @@ def _fetch_json(url: str, cache_name: str, max_age_s: int) -> dict:
     last_error: Exception | None = None
     for attempt in range(3):  # free APIs blip ("service is overloaded"); retry briefly
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "demand-calendar/0.1"})
+            req = urllib.request.Request(url, headers={"User-Agent": "livlocal/0.1"})
             with urllib.request.urlopen(req, timeout=10) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             path.write_text(json.dumps(data))

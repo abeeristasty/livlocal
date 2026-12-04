@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: livingston-demand-calendar
+    name: livlocal
     runtime: python
     plan: free            # without this line Render creates a paid instance
     buildCommand: pip install -r requirements.txt
