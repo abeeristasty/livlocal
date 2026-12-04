@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Livingston Demand Calendar</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1b1f24; --muted: #5d6670; --line: #e3e6ea; --bg: #f6f7f9; --card: #fff;
+      --closed: #d9dde2; --vlow: #dbe7f3; --low: #e9f1f9; --normal: #f1f3f5; --high: #ffe3b8; --vhigh: #ffb8a1;
+      --accent: #b3401e;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); }
+    header { padding: 1.25rem 1.5rem 0.5rem; max-width: 1200px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .sub { color: var(--muted); margin-top: 0.2rem; }
+    main { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem 3rem; }
+    .honest { margin: 0.75rem 0 1rem; padding: 0.6rem 0.9rem; border-left: 4px solid #8a94a0; background: #eceff2; font-size: 0.9rem; }
+    .banner { padding: 0.9rem 1rem; border-radius: 10px; background: var(--card); border: 1px solid var(--line); margin-bottom: 1rem; }
+    .banner.error { background: #fdecea; border-color: #f2c2bb; }
+    .headline { font-size: 1.15rem; font-weight: 650; }
+    .spike { margin-top: 0.4rem; }
+    .spike b { color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.6rem; }
+    @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .day { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.7rem; cursor: pointer; min-height: 9.5rem; display: flex; flex-direction: column; gap: 0.25rem; text-align: left; font: inherit; color: inherit; }
+    .day:hover, .day.sel { outline: 2px solid var(--ink); }
+    .day.spike-day { outline: 3px solid var(--accent); }
+    .day .d { font-weight: 650; font-size: 0.9rem; }
+    .lvl { align-self: flex-start; display: inline-block; padding: 0.05rem 0.45rem; border-radius: 99px; font-size: 0.78rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.02em; background: var(--normal); }
+    .lvl.closed { background: var(--closed); } .lvl.very-low { background: var(--vlow); } .lvl.low { background: var(--low); }
+    .lvl.high { background: var(--high); } .lvl.very-high { background: var(--vhigh); }
+    .lvl.pending { background: none; color: var(--muted); text-transform: none; font-weight: 400; padding: 0; }
+    .tags { font-size: 0.78rem; color: var(--muted); }
+    .wx { font-size: 0.78rem; color: var(--muted); margin-top: auto; }
+    .detail { margin-top: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.25rem; }
+    @media (max-width: 900px) { .detail { grid-template-columns: 1fr; } }
+    .detail h2 { margin: 0 0 0.3rem; font-size: 1.15rem; }
+    .detail h3 { margin: 0.8rem 0 0.15rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .detail p { margin: 0; }
+    .facts { font-size: 0.88rem; }
+    .facts dt { font-weight: 650; margin-top: 0.5rem; } .facts dd { margin: 0.1rem 0 0; color: #333; }
+    .ask { margin-top: 1rem; display: flex; gap: 0.5rem; }
+    .ask input { flex: 1; padding: 0.6rem 0.75rem; border: 1px solid #c8ced5; border-radius: 8px; font: inherit; }
+    button.btn { padding: 0.55rem 0.9rem; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font: inherit; cursor: pointer; }
+    button.btn.ghost { background: transparent; color: var(--ink); }
+    .answer { margin-top: 0.75rem; padding: 0.8rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; white-space: pre-wrap; display: none; }
+    .row { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; }
+    footer { margin-top: 1.5rem; font-size: 0.8rem; color: var(--muted); }
+    footer ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div>
+      <h1>{{ facts.business.name }}: next {{ facts.days|length }} days</h1>
+      <div class="sub">{{ facts.business.type }} · {{ facts.business.location }}</div>
+    </div>
+    <button class="btn ghost" id="refresh" type="button">Re-plan</button>
+  </div>
+</header>
+<main>
+  <div class="honest">
+    <b>Directional planner, not a statistical forecast.</b>
+    Weekday baseline: {{ facts.baseline.source }}.
+    {% if facts.missing %}<br><b>Missing right now:</b> {{ facts.missing|join(", ") }}.{% endif %}
+  </div>
+
+  <div class="banner" id="banner"><span class="headline">Reading the school, holiday, hospital and weather calendars…</span></div>
+
+  <div class="grid" id="grid">
+    {% for d in facts.days %}
+    <button class="day" type="button" data-date="{{ d.date }}">
+      <span class="d">{{ d.weekday[:3] }} {{ d.date[5:7]|int }}/{{ d.date[8:]|int }}</span>
+      <span class="lvl pending">planning…</span>
+      <span class="tags"></span>
+      <span class="wx">{% if d.weather %}{{ d.weather.summary }}, {{ d.weather.high_f|round|int }}°F{% if d.weather.precip_chance_pct %}, {{ d.weather.precip_chance_pct }}% rain{% endif %}{% endif %}</span>
+    </button>
+    {% endfor %}
+  </div>
+
+  <section class="detail" id="detail" hidden>
+    <div>
+      <h2 id="dt-title"></h2>
+      <div><span class="lvl" id="dt-level"></span> <span id="dt-vs" class="tags"></span></div>
+      <h3>Why</h3><p id="dt-reason"></p>
+      <h3>Prep</h3><p id="dt-prep"></p>
+      <h3>Staffing</h3><p id="dt-staff"></p>
+      <h3>Channels</h3><p id="dt-channels"></p>
+    </div>
+    <dl class="facts">
+      <dt>Open</dt><dd id="f-open"></dd>
+      <dt>School</dt><dd id="f-school"></dd>
+      <dt>Jewish calendar</dt><dd id="f-jewish"></dd>
+      <dt>Weather</dt><dd id="f-weather"></dd>
+      <dt>Weekday baseline</dt><dd id="f-base"></dd>
+    </dl>
+  </section>
+
+  <form class="ask" id="ask">
+    <input id="q" placeholder="Ask about any day, e.g. “Why is Friday so busy?” or “Should I open early on the 7th?”" autocomplete="off">
+    <button class="btn" type="submit">Ask</button>
+  </form>
+  <div class="answer" id="answer"></div>
+
+  <footer>
+    Sources:
+    <ul>
+      <li>School: {{ facts.school_source }}</li>
+      <li>Jewish calendar: Hebcal (holidays, candle lighting and havdalah for Livingston 07039)</li>
+      <li>Weather: Open-Meteo forecast for Livingston</li>
+      <li>Hospital: {{ facts.hospital.name }} shift pattern ({{ facts.hospital.status }})</li>
+    </ul>
+  </footer>
+</main>
+
+<script id="facts-data" type="application/json">{{ facts|tojson }}</script>
+<script>
+  const facts = JSON.parse(document.getElementById("facts-data").textContent);
+  const factsByDate = Object.fromEntries(facts.days.map(d => [d.date, d]));
+  const qs = new URLSearchParams(location.search);
+  let plan = null, planByDate = {};
+
+  const $ = id => document.getElementById(id);
+  const cls = lvl => lvl.replace(" ", "-");
+  const prettyDate = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+
+  async function loadPlan(refresh) {
+    const p = new URLSearchParams(qs); if (refresh) p.set("refresh", "1");
+    $("banner").className = "banner";
+    $("banner").innerHTML = '<span class="headline">Reading the school, holiday, hospital and weather calendars…</span>';
+    document.querySelectorAll(".day .lvl").forEach(el => { el.className = "lvl pending"; el.textContent = "planning…"; });
+    try {
+      const r = await fetch("/api/plan?" + p);
+      plan = await r.json();
+    } catch (e) { plan = { flagged: true, error: "Could not reach the server." }; }
+    render();
+  }
+
+  function render() {
+    if (plan.flagged) {
+      $("banner").className = "banner error";
+      $("banner").textContent = "Plan unavailable: " + plan.error + " The calendars below are still accurate.";
+      document.querySelectorAll(".day .lvl").forEach(el => { el.textContent = "no plan"; });
+      return;
+    }
+    planByDate = Object.fromEntries(plan.days.map(d => [d.date, d]));
+    $("banner").innerHTML = "";
+    const h = document.createElement("div"); h.className = "headline"; h.textContent = plan.headline;
+    const s = document.createElement("div"); s.className = "spike";
+    s.innerHTML = "<b>Biggest spike: " + prettyDate(plan.biggest_spike_date) + ".</b> ";
+    s.append(plan.biggest_spike_why);
+    $("banner").append(h, s);
+
+    document.querySelectorAll(".day").forEach(btn => {
+      const d = planByDate[btn.dataset.date];
+      btn.classList.toggle("spike-day", btn.dataset.date === plan.biggest_spike_date);
+      if (!d) return;
+      const lvl = btn.querySelector(".lvl");
+      lvl.className = "lvl " + cls(d.level); lvl.textContent = d.level;
+      btn.querySelector(".tags").textContent = d.drivers.join(" · ");
+    });
+    show(plan.biggest_spike_date);
+  }
+
+  function show(iso) {
+    const f = factsByDate[iso], d = planByDate[iso];
+    if (!f) return;
+    document.querySelectorAll(".day").forEach(b => b.classList.toggle("sel", b.dataset.date === iso));
+    $("detail").hidden = false;
+    $("dt-title").textContent = prettyDate(iso);
+    $("dt-level").className = "lvl " + (d ? cls(d.level) : "pending");
+    $("dt-level").textContent = d ? d.level : "no plan";
+    $("dt-vs").textContent = d ? d.vs_typical + " vs a typical " + f.weekday : "";
+    $("dt-reason").textContent = d ? d.reason : "—";
+    $("dt-prep").textContent = d ? d.prep : "—";
+    $("dt-staff").textContent = d ? d.staffing : "—";
+    $("dt-channels").textContent = d ? "Walk-in " + d.walk_in + " · Delivery " + d.delivery : "—";
+    $("f-open").textContent = f.open_hours;
+    $("f-school").textContent = f.school;
+    $("f-jewish").textContent = f.jewish_calendar.length ? f.jewish_calendar.join("; ") : "nothing";
+    const w = f.weather;
+    $("f-weather").textContent = w ? `${w.summary}, ${Math.round(w.low_f)}–${Math.round(w.high_f)}°F, ${w.precip_chance_pct}% chance, ${Number(w.precip_in).toFixed(2)}" rain${w.snow_in ? ", " + w.snow_in + '" snow' : ""}` : "forecast unavailable";
+    $("f-base").textContent = f.baseline_index + "× an average day";
+  }
+
+  document.querySelectorAll(".day").forEach(b => b.addEventListener("click", () => show(b.dataset.date)));
+  $("refresh").addEventListener("click", () => loadPlan(true));
+
+  $("ask").addEventListener("submit", async e => {
+    e.preventDefault();
+    const q = $("q").value.trim(); if (!q) return;
+    const box = $("answer"); box.style.display = "block"; box.textContent = "Thinking…";
+    try {
+      const r = await fetch("/api/ask?" + qs, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
+      const a = await r.json();
+      box.textContent = a.flagged ? "Couldn't answer: " + a.error : a.answer;
+    } catch (err) { box.textContent = "Could not reach the server."; }
+  });
+
+  loadPlan(false);
+</script>
+</body>
+</html>

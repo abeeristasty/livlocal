@@ -1,0 +1,16 @@
+{
+  "name": "Cooperman Barnabas Medical Center",
+  "address": "94 Old Short Hills Rd, Livingston, NJ",
+  "status": "ASSUMED pattern: typical U.S. hospital shift times. Confirm with the owner or hospital staff before presenting.",
+  "shift_changes": [
+    {"time": "07:00", "who": "12-hour day shift starts / night shift leaves"},
+    {"time": "15:00", "who": "8-hour day shift leaves, evening shift starts"},
+    {"time": "19:00", "who": "12-hour night shift starts / day shift leaves"},
+    {"time": "23:00", "who": "8-hour evening shift leaves"}
+  ],
+  "patterns": [
+    "Shift changes happen every day, weekends included; weekend staffing is lighter.",
+    "Patient families staying in town eat most meals out, all week.",
+    "Staff breaks cluster around midday; staff often order ahead or by delivery."
+  ]
+}

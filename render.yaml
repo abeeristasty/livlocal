@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: livingston-demand-calendar
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    # One worker, long timeout: planning 14 days with the model can take 30-60 s on first load.
+    startCommand: gunicorn app:app --workers 1 --timeout 180
+    healthCheckPath: /healthz
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false   # set in the Render dashboard; never commit it

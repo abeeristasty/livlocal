@@ -1,0 +1,21 @@
+{
+  "_note": "PLACEHOLDER business profile. Replace with the partner shop's real details from the owner interview.",
+  "name": "Example café",
+  "type": "café and bakery",
+  "location": "Livingston, NJ, about 3 minutes' drive from Cooperman Barnabas Medical Center",
+  "hours": {
+    "Mon": "07:00-15:00",
+    "Tue": "07:00-15:00",
+    "Wed": "07:00-15:00",
+    "Thu": "07:00-15:00",
+    "Fri": "07:00-15:00",
+    "Sat": "08:00-14:00",
+    "Sun": "08:00-14:00"
+  },
+  "observes_shabbat": false,
+  "kosher": false,
+  "offers_delivery": true,
+  "typical_staff": "2 counter, 1 kitchen; owner bakes from 05:00",
+  "sales_history_note": "Fill sales_history with 2-3 weeks of rough daily totals from the owner ({\"date\": \"2026-11-16\", \"total\": 1450}). With 7+ days the planner calibrates its weekday baseline to them.",
+  "sales_history": []
+}
